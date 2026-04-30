@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html class="" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Test Configuration - AutoMed AI</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {"surface-container-highest": "#f1dfd1", "tertiary-fixed": "#c4e7ff", "secondary-fixed": "#ffdcbd", "secondary-fixed-dim": "#f5bb82", "on-tertiary-fixed": "#001e2c", "on-primary-fixed": "#2c1600", "secondary-container": "#fec389", "surface-tint": "#8a5100", "on-secondary": "#ffffff", "tertiary-container": "#00bdfe", "on-surface-variant": "#544434", "error-container": "#ffdad6", tertiary: "#00668a", "surface-dim": "#e8d7c9", outline: "#877361", "on-primary-fixed-variant": "#693c00", "inverse-primary": "#ffb86e", "surface-container-lowest": "#ffffff", "on-error": "#ffffff", "tertiary-fixed-dim": "#7cd0ff", background: "#fff8f5", "on-tertiary-container": "#004964", "surface-container-high": "#f7e5d7", "on-surface": "#231a11", "primary-fixed": "#ffdcbd", "on-secondary-fixed-variant": "#653e0f", primary: "#8a5100", "inverse-surface": "#392f25", "on-error-container": "#93000a", "on-secondary-fixed": "#2c1600", "on-background": "#231a11", "on-secondary-container": "#794f1f", "outline-variant": "#dac2ad", "surface-container-low": "#fff1e7", surface: "#fff8f5", "primary-fixed-dim": "#ffb86e", "on-tertiary": "#ffffff", "surface-variant": "#f1dfd1", secondary: "#805525", "primary-container": "#fd990b", "on-primary": "#ffffff", "surface-bright": "#fff8f5", "inverse-on-surface": "#ffeee0", "on-primary-container": "#643900", "surface-container": "#fdebdd", error: "#ba1a1a", "on-tertiary-fixed-variant": "#004c69"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, fontFamily: {headline: ["Plus Jakarta Sans"], body: ["Manrope"], mono: ["JetBrains Mono", "monospace"], label: ["Manrope"], display: "Plus Jakarta Sans"}}}};</script>
+<style>
+        body {
+            background-color: theme('colors.surface');
+            color: theme('colors.on-surface');
+            font-family: theme('fontFamily.body');
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 50;
+        }
+        .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            -webkit-font-feature-settings: 'liga';
+            font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .glass-panel {
+            background-color: theme('colors.surface-variant');
+            opacity: 0.6;
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-6 py-4 w-full bg-[#0c112e]/60 backdrop-blur-xl dark:bg-[#0c112e]/60 font-['Plus_Jakarta_Sans'] font-bold tracking-tighter docked full-width top-0 sticky z-50 bg-surface-container-low/50 flat no-border tonal-shift backdrop-blur-md sticky-top">
+<div class="flex items-center gap-4">
+<span class="text-xl font-black text-[#dee0ff]">AutoMed</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-[#c7c4d8] hover:opacity-80 transition-opacity p-2 rounded-full hover:bg-[#4f46e5]/10">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-[#c7c4d8] hover:opacity-80 transition-opacity p-2 rounded-full hover:bg-[#4f46e5]/10">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<nav class="hidden lg:flex flex-col py-8 px-4 gap-8 bg-[#0c112e] dark:bg-[#0c112e] text-[#4f46e5] dark:text-[#c3c0ff] h-screen w-64 fixed left-0 top-0 flex flex-col bg-surface-container-low transition-colors duration-300 shadow-2xl shadow-black/40 z-40">
+<div class="mb-8 px-4">
+<h1 class="text-2xl font-bold tracking-tight text-[#4f46e5] dark:text-[#c3c0ff]">AutoMed</h1>
+<p class="text-sm font-body text-on-surface-variant mt-1">Exam Master AI</p>
+</div>
+<button class="mx-4 mb-4 bg-primary-container text-on-primary-container font-bold rounded-lg py-3 px-4 shadow-[0_0_15px_rgba(79,70,229,0.3)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)] transition-all">
+                New Mock Test
+            </button>
+<ul class="flex flex-col gap-2 flex-1">
+<li class="rounded-lg hover:bg-[#4f46e5]/5 transition-all duration-200">
+<a class="flex items-center gap-3 px-4 py-3 text-[#c7c4d8] dark:text-[#c7c4d8] hover:text-[#dee0ff]" href="#">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+<span class="font-body text-sm font-medium">Dashboard</span>
+</a>
+</li>
+<li class="rounded-lg hover:bg-[#4f46e5]/5 transition-all duration-200">
+<a class="flex items-center gap-3 px-4 py-3 text-[#c7c4d8] dark:text-[#c7c4d8] hover:text-[#dee0ff]" href="#">
+<span class="material-symbols-outlined text-xl">monitoring</span>
+<span class="font-body text-sm font-medium">My Progress</span>
+</a>
+</li>
+<li class="rounded-lg hover:bg-[#4f46e5]/5 transition-all duration-200">
+<a class="flex items-center gap-3 px-4 py-3 text-[#c7c4d8] dark:text-[#c7c4d8] hover:text-[#dee0ff]" href="#">
+<span class="material-symbols-outlined text-xl">history</span>
+<span class="font-body text-sm font-medium">Exam History</span>
+</a>
+</li>
+</ul>
+<ul class="flex flex-col gap-2 mt-auto">
+<li class="rounded-lg hover:bg-[#4f46e5]/5 transition-all duration-200">
+<a class="flex items-center gap-3 px-4 py-3 text-[#c7c4d8] dark:text-[#c7c4d8] hover:text-[#dee0ff]" href="#">
+<span class="material-symbols-outlined text-xl">settings</span>
+<span class="font-body text-sm font-medium">Settings</span>
+</a>
+</li>
+<li class="rounded-lg hover:bg-[#4f46e5]/5 transition-all duration-200">
+<a class="flex items-center gap-3 px-4 py-3 text-[#c7c4d8] dark:text-[#c7c4d8] hover:text-[#dee0ff]" href="#">
+<span class="material-symbols-outlined text-xl">help_center</span>
+<span class="font-body text-sm font-medium">Help Center</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 lg:ml-64 p-6 lg:p-12 overflow-y-auto bg-surface-container-low min-h-screen">
+<!-- Page Header -->
+<div class="mb-12">
+<h2 class="font-headline text-4xl lg:text-5xl font-extrabold text-on-surface tracking-tight mb-4">Configure Test</h2>
+<p class="font-body text-lg text-on-surface-variant max-w-2xl">Design your perfect mock exam based on CBSE patterns.</p>
+</div>
+<!-- Wizard Structure -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+<!-- Left Column (Steps) -->
+<div class="xl:col-span-2 space-y-12">
+<!-- Progress Stepper Custom Component -->
+<div class="flex items-center gap-4 mb-8">
+<div class="flex flex-col items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold shadow-[0_0_15px_rgba(78,222,163,0.3)]">1</div>
+<span class="font-body text-xs text-secondary font-medium">Subject</span>
+</div>
+<div class="flex-1 h-1 bg-secondary rounded-full opacity-50"></div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold shadow-[0_0_15px_rgba(79,70,229,0.3)]">2</div>
+<span class="font-body text-xs text-primary font-medium">Scope</span>
+</div>
+<div class="flex-1 h-1 bg-outline-variant rounded-full"></div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold border border-outline-variant/30">3</div>
+<span class="font-body text-xs text-on-surface-variant font-medium">Prefs</span>
+</div>
+</div>
+<!-- Step 1: Subject Toggle -->
+<section class="bg-surface-container p-8 rounded-xl shadow-lg relative overflow-hidden group">
+<h3 class="font-headline text-2xl font-bold text-on-surface mb-6">Select Subject</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+<!-- Selected State -->
+<button class="bg-surface-container-high rounded-lg p-6 flex items-center gap-4 border-2 border-primary-container shadow-[0_0_20px_rgba(79,70,229,0.1)] text-left transition-all">
+<div class="w-12 h-12 rounded-full bg-primary-container/20 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">calculate</span>
+</div>
+<div>
+<h4 class="font-headline text-xl font-bold text-on-surface">Mathematics</h4>
+<p class="font-body text-sm text-on-surface-variant mt-1">Class 10 CBSE</p>
+</div>
+<span class="material-symbols-outlined text-primary ml-auto" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Unselected State -->
+<button class="bg-surface-container-low rounded-lg p-6 flex items-center gap-4 border border-outline-variant/20 hover:bg-surface-container-high transition-all text-left">
+<div class="w-12 h-12 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl">science</span>
+</div>
+<div>
+<h4 class="font-headline text-xl font-bold text-on-surface-variant">Science</h4>
+<p class="font-body text-sm text-outline mt-1">Class 10 CBSE</p>
+</div>
+</button>
+</div>
+</section>
+<!-- Step 2: Scope Tabs -->
+<section class="bg-surface-container p-8 rounded-xl shadow-lg">
+<h3 class="font-headline text-2xl font-bold text-on-surface mb-6">Test Scope</h3>
+<!-- Tabs -->
+<div class="flex gap-4 border-b border-outline-variant/20 pb-4 mb-6">
+<button class="font-headline text-lg font-bold text-on-surface-variant hover:text-on-surface transition-colors pb-2">Full Syllabus</button>
+<button class="font-headline text-lg font-bold text-primary border-b-2 border-primary pb-2">Chapterwise</button>
+<button class="font-headline text-lg font-bold text-on-surface-variant hover:text-on-surface transition-colors pb-2">Topicwise</button>
+</div>
+<!-- Chapter Selection Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Chapter Card -->
+<div class="bg-surface-container-high p-4 rounded-lg flex justify-between items-center hover:bg-surface-container-highest cursor-pointer transition-colors border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-6 h-6 rounded bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined text-sm">check</span>
+</div>
+<span class="font-body text-on-surface font-medium">Real Numbers</span>
+</div>
+<span class="bg-secondary-container text-on-secondary-container px-2 py-1 rounded-full font-mono text-xs font-bold">6 Marks</span>
+</div>
+<div class="bg-surface-container-high p-4 rounded-lg flex justify-between items-center hover:bg-surface-container-highest cursor-pointer transition-colors border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-6 h-6 rounded bg-surface-variant border border-outline-variant/50"></div>
+<span class="font-body text-on-surface-variant font-medium">Polynomials</span>
+</div>
+<span class="bg-surface-variant text-on-surface-variant px-2 py-1 rounded-full font-mono text-xs font-bold border border-outline-variant/20">4 Marks</span>
+</div>
+<div class="bg-surface-container-high p-4 rounded-lg flex justify-between items-center hover:bg-surface-container-highest cursor-pointer transition-colors border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-6 h-6 rounded bg-surface-variant border border-outline-variant/50"></div>
+<span class="font-body text-on-surface-variant font-medium">Linear Equations</span>
+</div>
+<span class="bg-surface-variant text-on-surface-variant px-2 py-1 rounded-full font-mono text-xs font-bold border border-outline-variant/20">8 Marks</span>
+</div>
+<div class="bg-surface-container-high p-4 rounded-lg flex justify-between items-center hover:bg-surface-container-highest cursor-pointer transition-colors border border-outline-variant/10">
+<div class="flex items-center gap-3">
+<div class="w-6 h-6 rounded bg-surface-variant border border-outline-variant/50"></div>
+<span class="font-body text-on-surface-variant font-medium">Quadratic Equations</span>
+</div>
+<span class="bg-surface-variant text-on-surface-variant px-2 py-1 rounded-full font-mono text-xs font-bold border border-outline-variant/20">5 Marks</span>
+</div>
+</div>
+</section>
+<!-- Step 3: Preferences -->
+<section class="bg-surface-container p-8 rounded-xl shadow-lg opacity-50 pointer-events-none">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-headline text-2xl font-bold text-on-surface">Preferences</h3>
+<span class="material-symbols-outlined text-outline-variant">lock</span>
+</div>
+<p class="font-body text-sm text-on-surface-variant mb-4">Complete Step 2 to unlock preferences.</p>
+</section>
+</div>
+<!-- Right Column (Summary & Action) -->
+<div class="xl:col-span-1">
+<div class="bg-surface-container-low border border-outline-variant/20 rounded-xl p-8 sticky top-24">
+<h3 class="font-headline text-xl font-bold text-on-surface border-b border-outline-variant/20 pb-4 mb-6">Test Summary</h3>
+<div class="space-y-4 mb-8">
+<div class="flex justify-between">
+<span class="font-body text-sm text-on-surface-variant">Subject</span>
+<span class="font-body text-sm font-bold text-on-surface">Mathematics</span>
+</div>
+<div class="flex justify-between">
+<span class="font-body text-sm text-on-surface-variant">Scope</span>
+<span class="font-body text-sm font-bold text-on-surface">1 Chapter</span>
+</div>
+<div class="flex justify-between">
+<span class="font-body text-sm text-on-surface-variant">Est. Weightage</span>
+<span class="font-mono text-sm font-bold text-secondary">6 Marks</span>
+</div>
+<div class="flex justify-between">
+<span class="font-body text-sm text-on-surface-variant">Format</span>
+<span class="font-body text-sm font-bold text-outline">Pending...</span>
+</div>
+</div>
+<button class="w-full bg-primary-container text-on-primary-container font-headline font-bold text-lg rounded-lg py-4 px-6 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(79,70,229,0.2)] hover:shadow-[0_0_30px_rgba(79,70,229,0.4)] transition-all">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+                            Generate Question Paper
+                        </button>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Loading Overlay State (Hidden by default, shown for demonstration) -->
+<!-- 
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-surface/80 backdrop-blur-md">
+        <div class="bg-surface-container-high p-8 rounded-xl max-w-md w-full flex flex-col items-center text-center shadow-2xl border border-outline-variant/10">
+            <span class="material-symbols-outlined text-primary text-5xl mb-4 animate-spin">sync</span>
+            <h3 class="font-headline text-2xl font-bold text-on-surface mb-2">Analyzing CBSE Weightage...</h3>
+            <p class="font-body text-on-surface-variant mb-6">Cross-referencing past 5 years of board papers for Real Numbers.</p>
+            <div class="w-full bg-surface-container-lowest rounded-full h-2 mb-2">
+                <div class="bg-secondary h-2 rounded-full w-2/3 shadow-[0_0_10px_rgba(78,222,163,0.5)]"></div>
+            </div>
+            <span class="font-mono text-xs text-secondary self-end">66%</span>
+        </div>
+    </div>
+    -->
+</body></html>
