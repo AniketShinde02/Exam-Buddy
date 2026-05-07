@@ -7,7 +7,7 @@ export default function LandingPage() {
       {/* TopNavBar Shared Component */}
       <header className="bg-[#fff8f4]/60 backdrop-blur-xl docked full-width top-0 sticky z-50 border-b border-white/5 no-shadows glassmorphism-blur-16px w-full">
         <div className="flex justify-between items-center w-full px-8 md:px-12 h-20 max-w-[1440px] mx-auto">
-          <Link href="/" className="text-2xl font-extrabold tracking-tighter text-[#8a5100] font-headline">Scholarly Atelier</Link>
+          <Link href="/" className="text-2xl font-extrabold tracking-tighter text-[#8a5100] font-headline">ExamBuddy</Link>
           <nav className="hidden md:flex gap-8 items-center">
             <Link className="text-[#827569] font-medium font-headline text-sm hover:text-[#00bdfe] transition-all duration-300 ease-in-out scale-98-on-click transition-transform" href="#">Curriculum</Link>
             <Link className="text-[#827569] font-medium font-headline text-sm hover:text-[#00bdfe] transition-all duration-300 ease-in-out scale-98-on-click transition-transform" href="#">AI Tutor</Link>
@@ -26,7 +26,7 @@ export default function LandingPage() {
         <section className="max-w-[1440px] mx-auto px-8 md:px-12 py-20 lg:py-32 flex flex-col lg:flex-row items-center gap-16 relative overflow-hidden">
           <div className="w-full lg:w-1/2 flex flex-col gap-8 z-10">
             <div className="flex flex-col gap-4">
-              <span className="font-label label-md text-tertiary">The Scholarly Atelier</span>
+              <span className="font-label label-md text-tertiary">ExamBuddy</span>
               <h1 className="font-headline text-display-lg font-bold text-on-surface">
                 Practice Smarter.<br />Score Higher.
               </h1>
@@ -145,7 +145,7 @@ export default function LandingPage() {
 
       {/* Footer Shared Component */}
       <footer className="bg-[#fff1e6] w-full py-16 px-12 max-w-[1440px] mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-        <div className="font-headline font-bold text-[#8a5100] text-lg">Scholarly Atelier</div>
+        <div className="font-headline font-bold text-[#8a5100] text-lg">ExamBuddy</div>
         <nav className="flex flex-wrap gap-6 justify-center">
           <Link className="font-label text-xs uppercase tracking-widest text-[#827569] hover:text-[#00bdfe] hover:underline underline-offset-8 opacity-80 hover:opacity-100 transition-opacity" href="#">Privacy</Link>
           <Link className="font-label text-xs uppercase tracking-widest text-[#827569] hover:text-[#00bdfe] hover:underline underline-offset-8 opacity-80 hover:opacity-100 transition-opacity" href="#">Terms</Link>
@@ -153,7 +153,7 @@ export default function LandingPage() {
           <Link className="font-label text-xs uppercase tracking-widest text-[#827569] hover:text-[#00bdfe] hover:underline underline-offset-8 opacity-80 hover:opacity-100 transition-opacity" href="#">Institutional Access</Link>
         </nav>
         <div className="text-[#9d6d3b] font-label text-xs uppercase tracking-widest text-center md:text-right max-w-sm">
-          © 2026 Scholarly Atelier. The Private Studio for AI-Driven Excellence.
+          © 2026 ExamBuddy. The Private Studio for AI-Driven Excellence.
         </div>
       </footer>
     </div>

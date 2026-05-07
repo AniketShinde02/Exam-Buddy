@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
             <div className="w-12 h-12 bg-[#8a5100] rounded-xl flex items-center justify-center mb-4 shadow-lg group-hover:scale-105 transition-transform duration-300">
               <span className="text-white font-serif text-2xl italic">S</span>
             </div>
-            <h1 className="font-serif font-bold text-3xl text-[#2d1f14] tracking-tight mb-2">Scholarly Atelier</h1>
+            <h1 className="font-serif font-bold text-3xl text-[#2d1f14] tracking-tight mb-2">ExamBuddy</h1>
             <p className="text-[#8c7a6b] font-medium text-sm tracking-wide uppercase">Password Recovery System</p>
           </Link>
         </div>

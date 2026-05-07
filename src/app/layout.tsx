@@ -19,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Scholarly Atelier | AI-Powered Exam Prep",
+  title: "ExamBuddy | AI-Powered Exam Prep",
   description: "Bespoke examination synthesis and evaluation platform.",
 };
 

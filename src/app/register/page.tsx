@@ -56,34 +56,44 @@ export default function RegisterPage() {
     }
 
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            class_level: classLevel,
-            board: board,
-          }
-        }
+      // 1. Register via API (which auto-confirms email)
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password,
+          full_name: fullName,
+          class_level: classLevel,
+          board: board,
+        }),
       });
 
-      if (signUpError) {
-        setError(signUpError.message);
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Registration failed');
+      }
+
+      // 2. Automatically sign in after successful registration
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
         setLoading(false);
         return;
       }
 
-      if (data.session) {
-        router.push('/dashboard');
-      } else {
-        router.push('/login?message=Registration successful. Please verify your email.');
-      }
+      router.push('/dashboard');
     } catch (err: any) {
       setError(err.message || "An unexpected error occurred");
     } finally {
       setLoading(false);
     }
+
   };
 
   return (
@@ -100,9 +110,9 @@ export default function RegisterPage() {
         <div className="text-center mb-8">
           <Link href="/" className="group inline-flex flex-col items-center">
             <div className="w-14 h-14 bg-[#8a5100] rounded-2xl flex items-center justify-center mb-4 shadow-[0_15px_30px_-5px_rgba(138,81,0,0.3)] group-hover:scale-105 transition-all duration-500 group-hover:rotate-3">
-              <span className="text-white font-serif text-3xl italic">S</span>
+              <span className="text-white font-serif text-3xl italic">E</span>
             </div>
-            <h1 className="font-serif font-bold text-4xl text-[#2d1f14] tracking-tight mb-2">Scholarly Atelier</h1>
+            <h1 className="font-serif font-bold text-4xl text-[#2d1f14] tracking-tight mb-2">ExamBuddy</h1>
             <p className="text-[#8c7a6b] font-medium text-sm tracking-[0.2em] uppercase">Academic Enrolment Portal</p>
           </Link>
         </div>
@@ -260,7 +270,7 @@ export default function RegisterPage() {
         </motion.div>
 
         <p className="text-center text-[#8c7a6b] text-xs mt-10">
-          Already verified? <Link href="/login" className="text-[#8a5100] font-bold hover:underline">Access Atelier</Link>
+          Already verified? <Link href="/login" className="text-[#8a5100] font-bold hover:underline">Access ExamBuddy</Link>
         </p>
       </main>
     </div>

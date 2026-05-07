@@ -21,13 +21,15 @@ export async function POST(req: Request) {
     }
 
     // 1. Create the user using the Admin API and auto-confirm the email
+    // The database trigger 'on_auth_user_created' will automatically create the profile
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
       email_confirm: true, // This skips the email verification step entirely!
       user_metadata: {
         full_name,
-        class_level: parseInt(class_level)
+        class_level: parseInt(class_level),
+        board: board || 'CBSE'
       }
     });
 
@@ -39,25 +41,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'User creation failed' }, { status: 500 });
     }
 
-    // 2. Create the user profile in the public.profiles table
-    const { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .insert([
-        {
-          id: authData.user.id,
-          full_name,
-          class_level,
-          board: board || 'CBSE',
-        }
-      ]);
-
-    if (profileError) {
-      // If profile fails, ideally we should delete the user, but for simplicity we return the error
-      return NextResponse.json({ error: `Profile creation failed: ${profileError.message}` }, { status: 500 });
-    }
-
     return NextResponse.json({ success: true, user: authData.user });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

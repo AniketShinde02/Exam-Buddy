@@ -38,24 +38,50 @@ function QuestionPaperContent() {
   const [timeLeft, setTimeLeft] = useState(10800); // Default 3 hours
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<{file: File, id: string, preview?: string}[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!userLoading && !user) router.push('/login');
     if (sessionId) fetchSession();
   }, [sessionId, user, userLoading]);
 
+  // Persistent Timer Logic
   useEffect(() => {
-    if (timeLeft <= 0) {
-      if (!submitLoading && sessionData) {
-        handleSubmit();
-      }
-      return;
+    if (!sessionId || !sessionData || sessionData.status === 'completed') return;
+
+    const expiryKey = `exam_expiry_${sessionId}`;
+    let expiry = localStorage.getItem(expiryKey);
+
+    if (!expiry) {
+      const allowedTime = sessionData.generated_paper?.timeAllowed || "180 Minutes";
+      const timeVal = parseInt(allowedTime.split(' ')[0]);
+      const isMinutes = allowedTime.toLowerCase().includes('minute');
+      
+      const durationMs = isMinutes ? timeVal * 60 * 1000 : timeVal * 3600 * 1000;
+      const expiryTime = Date.now() + durationMs;
+      localStorage.setItem(expiryKey, expiryTime.toString());
+      expiry = expiryTime.toString();
     }
+
     const interval = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
+      const now = Date.now();
+      const remaining = Math.max(0, Math.floor((parseInt(expiry!) - now) / 1000));
+      
+      setTimeLeft(remaining);
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        if (!submitLoading) {
+          console.log("[Exam] Time's up! Auto-submitting...");
+          handleSubmit();
+        }
+      }
     }, 1000);
+
     return () => clearInterval(interval);
-  }, [timeLeft, sessionData, submitLoading]);
+  }, [sessionId, sessionData, submitLoading]);
 
   const fetchSession = async () => {
     setLoading(true);
@@ -70,10 +96,8 @@ function QuestionPaperContent() {
       if (data.generated_paper?.sections?.length > 0) {
         setSelectedSection(data.generated_paper.sections[0].id);
       }
-      // Set time allowed from paper or default to 3 hours
-      const allowedTime = data.generated_paper?.timeAllowed || "3 Hours";
-      const hours = parseInt(allowedTime.split(' ')[0]) || 3;
-      setTimeLeft(hours * 3600); 
+      
+      // If completed, redirect or show message (handled in UI)
     }
     setLoading(false);
   };
@@ -89,18 +113,75 @@ function QuestionPaperContent() {
     setAnswers(prev => ({ ...prev, [qId]: value }));
   };
 
+  const handleFileSelect = (files: FileList | null) => {
+    if (!files) return;
+    
+    const newFiles = Array.from(files).filter(file => {
+      const isAllowed = ['application/pdf', 'image/jpeg', 'image/png'].includes(file.type);
+      const isUnderLimit = file.size <= 50 * 1024 * 1024; // 50MB
+      return isAllowed && isUnderLimit;
+    }).map(file => ({
+      file,
+      id: Math.random().toString(36).substring(7),
+      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+    }));
+
+    setUploadedFiles(prev => [...prev, ...newFiles]);
+  };
+
+  const removeFile = (id: string) => {
+    setUploadedFiles(prev => prev.filter(f => f.id !== id));
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const onDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    handleFileSelect(e.dataTransfer.files);
+  };
+
   const handleSubmit = async () => {
     if (!sessionId || !sessionData) return;
     setSubmitLoading(true);
 
     try {
+      // 1. If there are uploaded files, we need to process them
+      let extractedTexts = [];
+      if (uploadedFiles.length > 0) {
+        console.log("[Exam] Processing uploaded files...");
+        for (const fileItem of uploadedFiles) {
+          const formData = new FormData();
+          formData.append('file', fileItem.file);
+          formData.append('sessionId', sessionId);
+
+          const uploadRes = await fetch('/api/process-answer-sheet', {
+            method: 'POST',
+            body: formData
+          });
+          
+          const result = await uploadRes.json();
+          if (result.text) {
+            extractedTexts.push(result.text);
+          }
+        }
+      }
+
       const response = await fetch('/api/evaluate-test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sessionId,
           paper: sessionData.generated_paper,
-          answers
+          answers,
+          uploadedTexts: extractedTexts
         })
       });
 
@@ -217,8 +298,34 @@ function QuestionPaperContent() {
   const currentSection = paper?.sections?.find((s: any) => s.id === selectedSection);
   const totalMarks = paper?.sections?.reduce((acc: number, s: any) => acc + (s.questions.length * (s.marksPerQuestion || 1)), 0) || 80;
 
+  const isExamLocked = timeLeft <= 0 || sessionData?.status === 'completed';
+  const isSubmitted = sessionData?.status === 'completed';
+  const isTimeUp = timeLeft <= 0 && !isSubmitted;
+  const testState = isSubmitted ? 'SUBMITTED' : isTimeUp ? 'TIME_UP' : 'ACTIVE';
+
   return (
     <div className="h-screen bg-[#fff8f5] text-[#231a11] font-body relative selection:bg-[#8a5100]/10 overflow-hidden flex flex-col">
+      {/* Time's Up Overlay */}
+      <AnimatePresence>
+        {timeLeft <= 0 && sessionData?.status !== 'completed' && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-md flex items-center justify-center text-center p-6"
+          >
+            <div className="bg-white rounded-3xl p-10 max-w-md shadow-2xl">
+              <Timer className="mx-auto text-red-500 mb-6 animate-bounce" size={64} />
+              <h2 className="text-3xl font-headline font-bold text-gray-900 mb-4">TIME IS UP!</h2>
+              <p className="text-gray-600 mb-8 text-lg">The exam period has concluded. Your responses are being secured and submitted for evaluation.</p>
+              <div className="flex items-center justify-center gap-3 text-[#8a5100] font-bold">
+                <Activity className="animate-spin" />
+                <span>Processing Board Protocol...</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Texture Overlay */}
       <div className="fixed inset-0 pointer-events-none opacity-[0.03] mix-blend-multiply" 
            style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }}></div>
@@ -262,9 +369,9 @@ function QuestionPaperContent() {
               <h3 className="font-headline font-bold text-[9px] uppercase tracking-[0.2em]">Sections</h3>
             </div>
             <div className="space-y-1.5">
-              {paper?.sections?.map((s: any) => (
+              {paper?.sections?.map((s: any, idx: number) => (
                 <button 
-                  key={s.id}
+                  key={`nav-section-${s.id}-${idx}`}
                   onClick={() => setSelectedSection(s.id)}
                   className={cn(
                     "w-full flex items-center justify-between p-2.5 rounded-lg transition-all duration-300 border text-left group",
@@ -291,8 +398,8 @@ function QuestionPaperContent() {
               <h3 className="font-headline font-bold text-[9px] uppercase tracking-[0.2em]">Guidelines</h3>
             </div>
             <div className="space-y-2">
-               {paper?.sections?.map((s: any) => (
-                  <div key={s.id} className="flex gap-2 text-[11px] leading-relaxed text-[#544434]">
+               {paper?.sections?.map((s: any, idx: number) => (
+                  <div key={s.id || `guideline-${idx}`} className="flex gap-2 text-[11px] leading-relaxed text-[#544434]">
                     <CheckCircle size={12} className="text-[#8a5100] shrink-0 mt-0.5" />
                     <p><span className="font-bold">Sec {s.id}:</span> {s.marksPerQuestion || 1} mark each.</p>
                   </div>
@@ -335,12 +442,12 @@ function QuestionPaperContent() {
                 General Instructions:
               </h4>
               <ul className="list-decimal pl-5 space-y-2 text-sm leading-relaxed text-[#544434]">
-                <li>This Question Paper has {paper?.sections?.length || 5} Sections A, B, C, D and E.</li>
-                {paper?.sections?.map((s: any) => (
-                   <li key={s.id}><strong>Section {s.id}</strong> has {s.questions?.length} questions carrying {s.marksPerQuestion || 1} mark each.</li>
+               <li key="inst-1">This Question Paper has {paper?.sections?.length || 5} Sections A, B, C, D and E.</li>
+                {paper?.sections?.map((s: any, idx: number) => (
+                   <li key={`inst-sec-${s.id}-${idx}`}><strong>Section {s.id}</strong> has {s.questions?.length} questions carrying {s.marksPerQuestion || 1} mark each.</li>
                 ))}
-                <li>All Questions are compulsory.</li>
-                <li>Calculators are prohibited. Please use the rough work area if needed.</li>
+                <li key="inst-compulsory">All Questions are compulsory.</li>
+                <li key="inst-calc">Calculators are prohibited. Please use the rough work area if needed.</li>
               </ul>
             </div>
           </div>
@@ -366,7 +473,7 @@ function QuestionPaperContent() {
                   className="space-y-12"
                 >
                   {currentSection?.questions?.map((q: any, idx: number) => (
-                    <div key={`${selectedSection}-${idx}`} className="group">
+                    <div key={`q-container-${selectedSection}-${q.id || idx}`} className="group">
                       <div className="flex gap-4">
                         <div className="flex-shrink-0">
                           <div className="w-8 h-8 rounded-lg bg-[#8a5100]/5 border border-[#8a5100]/10 flex items-center justify-center font-mono font-bold text-sm text-[#8a5100]">
@@ -382,7 +489,7 @@ function QuestionPaperContent() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                               {q.options.map((opt: string, i: number) => (
                                 <button 
-                                  key={i}
+                                  key={`opt-${q.id || idx}-${i}`}
                                   onClick={() => handleAnswerChange(q.id || `q-${selectedSection}-${idx}`, opt)}
                                   className={cn(
                                     "flex items-center gap-3 p-3.5 rounded-xl border transition-all text-left group/opt",
@@ -406,10 +513,11 @@ function QuestionPaperContent() {
                           ) : (
                             <div className="space-y-3">
                               <textarea 
-                                placeholder="Type your solution here or solve on paper for auxiliary submission..."
+                                placeholder={isExamLocked ? "Evaluation in progress..." : "Type your solution here or solve on paper for auxiliary submission..."}
                                 value={answers[q.id || `q-${selectedSection}-${idx}`] || ''}
-                                onChange={(e) => handleAnswerChange(q.id || `q-${selectedSection}-${idx}`, e.target.value)}
-                                className="w-full min-h-[140px] bg-[#fff1e7]/30 border border-[#f1dfd1] focus:border-[#8a5100]/40 focus:ring-4 focus:ring-[#8a5100]/5 rounded-xl p-5 text-base text-[#231a11] transition-all outline-none resize-none placeholder:text-[#544434]/30"
+                                onChange={(e) => !isExamLocked && handleAnswerChange(q.id || `q-${selectedSection}-${idx}`, e.target.value)}
+                                disabled={isExamLocked}
+                                className="w-full min-h-[140px] bg-[#fff1e7]/30 border border-[#f1dfd1] focus:border-[#8a5100]/40 focus:ring-4 focus:ring-[#8a5100]/5 rounded-xl p-5 text-base text-[#231a11] transition-all outline-none resize-none placeholder:text-[#544434]/30 disabled:opacity-50"
                               />
                               <div className="flex items-center gap-2 text-[#8a5100]/40 px-2">
                                  <Edit size={14} />
@@ -445,21 +553,46 @@ function QuestionPaperContent() {
           </button>
           
           <div className="flex items-center gap-3">
+            {/* Attach Sheets Button: Always visible for uploading work, but disabled after early submission if already uploaded */}
             <button 
               onClick={() => setShowSubmitModal(true)}
-              className="flex items-center gap-2 bg-[#8a5100]/10 text-[#8a5100] hover:bg-[#8a5100]/20 px-5 py-2.5 rounded-lg transition-all font-headline font-bold text-sm border border-[#8a5100]/20"
+              className={cn(
+                "flex items-center gap-2 px-5 py-2.5 rounded-lg transition-all font-headline font-bold text-sm border",
+                isSubmitted 
+                  ? "bg-green-50 text-green-700 border-green-200" 
+                  : "bg-[#8a5100]/10 text-[#8a5100] border-[#8a5100]/20 hover:bg-[#8a5100]/20"
+              )}
             >
               <CloudUpload size={18} />
-              <span>Attach Sheets</span>
+              <span>{isSubmitted ? "View Uploaded Sheets" : "Attach Sheets"}</span>
             </button>
-            <button 
-              onClick={handleSubmit}
-              disabled={submitLoading}
-              className="flex items-center gap-2.5 bg-[#8a5100] hover:bg-[#693c00] text-white px-7 py-2.5 rounded-lg font-headline font-bold text-sm shadow-lg shadow-[#8a5100]/20 transition-all disabled:opacity-50"
-            >
-              {submitLoading ? <Activity className="animate-spin" size={18} /> : <Send size={18} />}
-              <span>Final Submission</span>
-            </button>
+
+            {/* Final Submission Button: Only visible during ACTIVE state */}
+            {testState === 'ACTIVE' && (
+              <button 
+                onClick={handleSubmit}
+                disabled={submitLoading}
+                className="flex items-center gap-2.5 bg-[#8a5100] hover:bg-[#693c00] text-white px-7 py-2.5 rounded-lg font-headline font-bold text-sm shadow-lg shadow-[#8a5100]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitLoading ? <Activity className="animate-spin" size={18} /> : <Send size={18} />}
+                <span>Submit Test</span>
+              </button>
+            )}
+
+            {/* Status Indicators */}
+            {testState === 'TIME_UP' && (
+               <div className="flex items-center gap-2 bg-red-50 text-red-600 px-5 py-2.5 rounded-lg border border-red-100 font-headline font-bold text-sm">
+                  <Timer size={18} className="animate-pulse" />
+                  <span>Time Expired (Upload Now)</span>
+               </div>
+            )}
+
+            {testState === 'SUBMITTED' && (
+               <div className="flex items-center gap-2 bg-[#8a5100]/5 text-[#8a5100] px-5 py-2.5 rounded-lg border border-[#8a5100]/10 font-headline font-bold text-sm">
+                  <CheckCircle size={18} />
+                  <span>Exam Finalized</span>
+               </div>
+            )}
           </div>
         </div>
       </div>
@@ -499,7 +632,28 @@ function QuestionPaperContent() {
 
               <div className="p-8 space-y-8">
                 {/* Upload Zone */}
-                <div className="border-2 border-dashed border-[#8a5100]/30 rounded-2xl bg-[#fff1e7]/30 hover:bg-[#fff1e7]/50 transition-all p-12 flex flex-col items-center justify-center text-center cursor-pointer group">
+                <input 
+                  type="file" 
+                  ref={fileInputRef}
+                  onChange={(e) => handleFileSelect(e.target.files)}
+                  className="hidden"
+                  accept=".pdf,image/jpeg,image/png"
+                  multiple
+                />
+                
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={onDragOver}
+                  onDragLeave={onDragLeave}
+                  onDrop={onDrop}
+                  className={cn(
+                    "border-2 border-dashed rounded-2xl transition-all p-12 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden",
+                    isDragging 
+                      ? "border-[#8a5100] bg-[#8a5100]/10 scale-[1.02]" 
+                      : "border-[#8a5100]/30 bg-[#fff1e7]/30 hover:bg-[#fff1e7]/50",
+                    isSubmitted && "opacity-50 cursor-not-allowed pointer-events-none"
+                  )}
+                >
                   <div className="bg-[#8a5100]/10 p-5 rounded-2xl mb-4 group-hover:bg-[#8a5100]/20 transition-all">
                     <CloudUpload className="text-[#8a5100]" size={40} />
                   </div>
@@ -507,29 +661,74 @@ function QuestionPaperContent() {
                   <p className="text-sm text-[#544434] mb-4">or click to browse your digital library</p>
                   <div className="flex items-center gap-3">
                      <span className="px-3 py-1 rounded-md bg-[#8a5100]/5 border border-[#8a5100]/10 text-[10px] font-mono font-bold text-[#8a5100]">PDF</span>
-                     <span className="px-3 py-1 rounded-md bg-[#8a5100]/5 border border-[#8a5100]/10 text-[10px] font-mono font-bold text-[#8a5100]">JPEG</span>
+                     <span className="px-3 py-1 rounded-md bg-[#8a5100]/5 border border-[#8a5100]/10 text-[10px] font-mono font-bold text-[#8a5100]">JPEG / PNG</span>
                      <span className="px-3 py-1 rounded-md bg-[#8a5100]/5 border border-[#8a5100]/10 text-[10px] font-mono font-bold text-[#8a5100]">MAX 50MB</span>
                   </div>
+
+                  {isDragging && (
+                    <motion.div 
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="absolute inset-0 bg-[#8a5100]/5 backdrop-blur-[2px] flex items-center justify-center"
+                    >
+                      <div className="bg-white px-6 py-3 rounded-full shadow-xl border border-[#8a5100]/20 font-bold text-[#8a5100] animate-bounce">
+                        Release to Upload
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
 
                 {/* File List */}
                 <div className="space-y-3">
                   <h4 className="font-headline font-bold text-sm text-[#231a11] flex items-center gap-2">
-                    <Layers size={16} /> Selected Artifacts
+                    <Layers size={16} /> Selected Artifacts ({uploadedFiles.length})
                   </h4>
-                  <div className="bg-[#fff8f5] rounded-2xl p-4 flex items-center justify-between border border-[#f1dfd1]">
-                    <div className="flex items-center gap-4">
-                      <div className="p-3 bg-red-100 rounded-xl text-red-600">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-[#231a11]">Mathematics_Solutions_Sec_B.pdf</p>
-                        <p className="text-xs font-mono text-[#544434]/50">2.4 MB • Prepared for analysis</p>
-                      </div>
-                    </div>
-                    <button className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
-                      <Trash2 size={18} />
-                    </button>
+                  <div className="max-h-[240px] overflow-y-auto pr-2 custom-scrollbar space-y-3">
+                    <AnimatePresence initial={false}>
+                      {uploadedFiles.length === 0 ? (
+                        <motion.div 
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="bg-gray-50 border border-dashed border-gray-200 rounded-2xl p-8 text-center"
+                        >
+                          <p className="text-gray-400 text-xs font-medium italic">No sheets attached yet.</p>
+                        </motion.div>
+                      ) : (
+                        uploadedFiles.map((fileItem) => (
+                          <motion.div 
+                            key={fileItem.id}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 20 }}
+                            className="bg-[#fff8f5] rounded-2xl p-4 flex items-center justify-between border border-[#f1dfd1] group/file"
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className={cn(
+                                "p-3 rounded-xl",
+                                fileItem.file.type === 'application/pdf' ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"
+                              )}>
+                                {fileItem.file.type === 'application/pdf' ? <FileText size={20} /> : <ImageIcon size={20} />}
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-[#231a11] line-clamp-1">{fileItem.file.name}</p>
+                                <p className="text-xs font-mono text-[#544434]/50">
+                                  {(fileItem.file.size / (1024 * 1024)).toFixed(2)} MB • Ready for Board Analysis
+                                </p>
+                              </div>
+                            </div>
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeFile(fileItem.id);
+                              }}
+                              className="p-2 text-[#544434]/30 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </motion.div>
+                        ))
+                      )}
+                    </AnimatePresence>
                   </div>
                 </div>
               </div>
@@ -543,9 +742,10 @@ function QuestionPaperContent() {
                 </button>
                 <button 
                   onClick={handleSubmit}
-                  className="px-10 py-3 rounded-xl font-headline font-bold bg-[#8a5100] text-white hover:bg-[#693c00] transition-all shadow-lg shadow-[#8a5100]/20"
+                  disabled={submitLoading || isSubmitted}
+                  className="px-10 py-3 rounded-xl font-headline font-bold bg-[#8a5100] text-white hover:bg-[#693c00] transition-all shadow-lg shadow-[#8a5100]/20 disabled:opacity-50"
                 >
-                  Proceed to Evaluation
+                  {submitLoading ? "Processing..." : isSubmitted ? "Already Submitted" : "Final Submission"}
                 </button>
               </div>
             </motion.div>

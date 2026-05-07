@@ -32,11 +32,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (session?.user) {
         setUser(session.user);
         
-        // Optimistically set loading to false if we have a user
-        // This allows the dashboard to start rendering while we fetch the profile
-        setLoading(false);
-
-        // Fetch profile in the background
+        // Fetch profile
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('*')
@@ -50,7 +46,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             .insert([{
               id: session.user.id,
               full_name: session.user.user_metadata.full_name || session.user.email?.split('@')[0] || 'Scholar',
-              class_level: '10',
+              class_level: null,
               board: 'CBSE'
             }])
             .select()
@@ -60,6 +56,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         } else if (isMounted) {
           setProfile(profileData);
         }
+        
+        if (isMounted) setLoading(false);
       } else {
         if (isMounted) {
           setUser(null);

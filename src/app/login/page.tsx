@@ -73,9 +73,9 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <Link href="/" className="group inline-flex flex-col items-center">
             <div className="w-14 h-14 bg-[#8a5100] rounded-2xl flex items-center justify-center mb-4 shadow-[0_15px_30px_-5px_rgba(138,81,0,0.3)] group-hover:scale-105 transition-all duration-500 group-hover:rotate-3">
-              <span className="text-white font-serif text-3xl italic">S</span>
+              <span className="text-white font-serif text-3xl italic">E</span>
             </div>
-            <h1 className="font-serif font-bold text-4xl text-[#2d1f14] tracking-tight mb-2">Scholarly Atelier</h1>
+            <h1 className="font-serif font-bold text-4xl text-[#2d1f14] tracking-tight mb-2">ExamBuddy</h1>
             <p className="text-[#8c7a6b] font-medium text-sm tracking-[0.2em] uppercase">Intelligence Systems Dashboard</p>
           </Link>
         </div>
@@ -153,7 +153,7 @@ export default function LoginPage() {
               className="w-full bg-[#8a5100] text-white font-bold py-5 px-6 rounded-2xl hover:bg-[#704200] active:scale-[0.98] transition-all shadow-[0_15px_30px_-5px_rgba(138,81,0,0.3)] flex items-center justify-center gap-3 disabled:opacity-50"
             >
               {loading && <Loader2 className="w-5 h-5 animate-spin" />}
-              {loading ? "Authenticating..." : "Access Atelier"}
+              {loading ? "Authenticating..." : "Access ExamBuddy"}
             </button>
 
             <div className="relative flex items-center py-4">

@@ -8,30 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { useUser } from '@/hooks/useUser';
 import { cn } from '@/lib/utils';
 
-// --- Sub-components ---
-
-function SidebarLink({ href, icon, label, active = false }: { href: string, icon: string, label: string, active?: boolean }) {
-  return (
-    <Link 
-      href={href} 
-      className={cn(
-        "flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 group relative",
-        active 
-          ? "bg-white text-primary shadow-xl shadow-primary/5 font-bold border border-primary/10" 
-          : "text-on-surface/40 hover:text-primary hover:bg-white/60"
-      )}
-    >
-      {active && <motion.div layoutId="sidebar-active" className="absolute left-2 w-1.5 h-7 bg-primary rounded-full shadow-glow" />}
-      <div className={cn(
-        "w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-300 shadow-sm",
-        active ? "bg-primary/5" : "group-hover:bg-primary/5"
-      )}>
-        <span className={cn("material-symbols-outlined text-[20px]", active && "font-bold")}>{icon}</span>
-      </div>
-      <span className="text-sm tracking-tight font-bold font-headline">{label}</span>
-    </Link>
-  );
-}
+import Navigation from '@/components/Navigation';
 
 function StatCard({ 
   title, 
@@ -103,7 +80,6 @@ export default function MyProgress() {
   const [loading, setLoading] = useState(true);
   const [progressData, setProgressData] = useState<any[]>([]);
   const [activeSubject, setActiveSubject] = useState('Mathematics');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [stats, setStats] = useState({
     avgScore: 0,
     testsTaken: 0,
@@ -161,11 +137,6 @@ export default function MyProgress() {
     }
   };
 
-  const handleSignOut = async () => {
-    localStorage.removeItem('fake_user_id');
-    window.dispatchEvent(new Event('auth-change'));
-    router.push('/');
-  };
 
   if (userLoading) {
     return (
@@ -176,63 +147,18 @@ export default function MyProgress() {
             transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
             className="w-16 h-16 rounded-full border-t-2 border-primary border-r-2 border-primary/20"
           />
-          <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.4em] animate-pulse">Consulting Dossier</p>
+          <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.4em] animate-pulse">Analyzing Progress</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#fff8f5] text-on-surface selection:bg-primary/10 selection:text-primary flex">
-      {/* Sidebar */}
-      <aside className="w-[300px] bg-surface-container-low/30 backdrop-blur-3xl border-r border-primary/5 p-8 hidden lg:flex flex-col gap-10 fixed h-full z-40 overflow-y-auto">
-        <div className="flex items-center gap-4 px-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/20">
-            <span className="material-symbols-outlined text-[28px]">auto_stories</span>
-          </div>
-          <div className="space-y-0.5">
-            <span className="text-xl font-black font-headline tracking-tighter text-on-surface">Scholarly Atelier</span>
-            <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.2em] opacity-40">Scholarly Atelier</p>
-          </div>
-        </div>
-        
-        <nav className="flex-1 flex flex-col gap-2">
-          <SidebarLink href="/dashboard" icon="dashboard" label="Dashboard" />
-          <SidebarLink href="/progress" icon="monitoring" label="My Progress" active />
-          <SidebarLink href="/history" icon="history" label="Exam History" />
-          <div className="h-px bg-primary/5 my-6 mx-2"></div>
-          <SidebarLink href="/settings" icon="settings" label="Settings" />
-          <SidebarLink href="/help" icon="help_center" label="Help Center" />
-        </nav>
-
-        <button 
-          onClick={handleSignOut}
-          className="flex items-center gap-4 px-6 py-4 rounded-2xl text-on-surface/40 hover:text-red-600 hover:bg-red-50 transition-all group"
-        >
-          <div className="w-9 h-9 flex items-center justify-center rounded-xl group-hover:bg-red-100/50 transition-all">
-            <span className="material-symbols-outlined text-[20px]">logout</span>
-          </div>
-          <span className="text-sm tracking-tight font-bold font-headline">Sign Out</span>
-        </button>
-      </aside>
+    <div className="min-h-screen bg-[#fff8f5] text-on-surface selection:bg-primary/10 selection:text-primary flex flex-col lg:flex-row">
+      <Navigation />
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:ml-[300px] flex flex-col min-h-screen relative overflow-hidden">
-        {/* Mobile Header */}
-        <header className="lg:hidden bg-white/80 backdrop-blur-lg border-b border-primary/5 p-4 flex justify-between items-center sticky top-0 z-50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/10">
-              <span className="material-symbols-outlined text-[20px]">auto_stories</span>
-            </div>
-            <span className="font-bold font-headline tracking-tighter text-on-surface">Scholarly Atelier</span>
-          </div>
-          <button 
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"
-          >
-            <span className="material-symbols-outlined">{isMobileMenuOpen ? 'close' : 'menu'}</span>
-          </button>
-        </header>
+      <div className="flex-1 lg:ml-80 flex flex-col min-h-screen relative overflow-hidden">
 
         {/* Canvas */}
         <main className="flex-1 p-6 lg:p-12 overflow-y-auto relative z-10">
@@ -377,7 +303,7 @@ export default function MyProgress() {
             {/* Chapterwise Table Section */}
             <div className="space-y-10">
               <div className="flex items-center gap-4">
-                <span className="text-[10px] font-bold font-headline text-primary/30 uppercase tracking-[0.4em] shrink-0">Unit Mastery Dossier</span>
+                <span className="text-[10px] font-bold font-headline text-primary/30 uppercase tracking-[0.4em] shrink-0">Unit Mastery Report</span>
                 <div className="h-px w-full bg-primary/5"></div>
               </div>
 
@@ -391,7 +317,7 @@ export default function MyProgress() {
                     <thead>
                       <tr className="text-[10px] font-bold text-on-surface/30 uppercase tracking-[0.4em] border-b border-primary/5 font-headline bg-surface-container-low/10">
                         <th className="px-12 py-8">Curriculum Unit</th>
-                        <th className="px-12 py-8 text-center">Cognitive Load</th>
+                        <th className="px-12 py-8 text-center">Study Intensity</th>
                         <th className="px-12 py-8 text-center">Efficiency</th>
                         <th className="px-12 py-8 text-right">Status</th>
                       </tr>
@@ -446,7 +372,7 @@ export default function MyProgress() {
             {/* Footer */}
             <footer className="pt-12 pb-8 border-t border-primary/5 flex flex-col md:flex-row justify-between items-center gap-6">
               <p className="text-[10px] font-bold font-headline text-primary/30 uppercase tracking-[0.3em]">
-                © {new Date().getFullYear()} EXAMBUDDY AI. THE SCHOLARLY ATELIER.
+                © {new Date().getFullYear()} EXAMBUDDY AI. INTELLIGENCE SYSTEMS.
               </p>
               <div className="flex gap-8">
                 {['Privacy', 'Terms', 'Support'].map(link => (
@@ -458,44 +384,6 @@ export default function MyProgress() {
         </main>
       </div>
 
-      {/* Mobile Nav Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-on-surface/20 backdrop-blur-sm z-[60] lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <motion.div 
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              className="absolute right-0 top-0 bottom-0 w-80 bg-[#fff8f5] p-8 flex flex-col gap-8 shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-               <div className="flex justify-between items-center">
-                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white">
-                      <span className="material-symbols-outlined text-[20px]">auto_stories</span>
-                    </div>
-                    <span className="font-black font-headline text-xl">Menu</span>
-                 </div>
-                 <button onClick={() => setIsMobileMenuOpen(false)} className="material-symbols-outlined">close</button>
-               </div>
-               <nav className="flex flex-col gap-2">
-                 <SidebarLink href="/dashboard" icon="dashboard" label="Dashboard" active={pathname === '/dashboard'} />
-                 <SidebarLink href="/progress" icon="monitoring" label="My Progress" active={pathname === '/progress'} />
-                 <SidebarLink href="/history" icon="history" label="Exam History" active={pathname === '/history'} />
-                 <div className="h-px bg-primary/5 my-4 mx-2"></div>
-                 <SidebarLink href="/settings" icon="settings" label="Settings" active={pathname === '/settings'} />
-                 <SidebarLink href="/help" icon="help_center" label="Help Center" active={pathname === '/help'} />
-               </nav>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <style jsx global>{`
         .shadow-glow {

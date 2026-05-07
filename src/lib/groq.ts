@@ -153,8 +153,26 @@ export async function generateWithGroq(prompt: string, config: any = {}) {
 
       console.log(`[Groq] Attempting ${config.task || 'general'} generation with: ${modelName}`);
       
+      const messages: any[] = [];
+      if (config.task === 'vision' && config.image) {
+        messages.push({
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:${config.imageType || 'image/jpeg'};base64,${config.image}`,
+              },
+            },
+          ],
+        });
+      } else {
+        messages.push({ role: "user", content: prompt });
+      }
+
       const params: any = {
-        messages: [{ role: "user", content: prompt }],
+        messages,
         model: modelName,
         temperature: config.temperature ?? (config.task === 'reasoning' ? 0.2 : 0.7),
         max_tokens: config.max_tokens || 4096,
@@ -205,10 +223,17 @@ export async function generateWithGroq(prompt: string, config: any = {}) {
  */
 export async function transcribeAudio(file: File | Blob, options: any = {}) {
   const model = options.model || GROQ_MODELS.AUDIO_STT[0];
+
+  // Groq SDK requires a 'File' object with 'name' and 'lastModified' properties.
+  // If we receive a 'Blob', we must promote it to a 'File'.
+  const uploadableFile = (file as any).name 
+    ? file 
+    : new File([file], options.filename || "audio.mp3", { type: file.type || "audio/mpeg" });
+
   try {
     await limiter.throttle(model, 1000); // STT doesn't have TPM usually, but for consistency
     const transcription = await getGroq().audio.transcriptions.create({
-      file,
+      file: uploadableFile as any,
       model,
       language: options.language,
       prompt: options.prompt,

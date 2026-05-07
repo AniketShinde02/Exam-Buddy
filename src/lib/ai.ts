@@ -38,15 +38,19 @@ export async function checkSafety(content: string) {
 }
 
 /**
- * Utility to safely parse JSON from AI responses, handling markdown blocks.
+ * Utility to safely parse JSON from AI responses, handling markdown blocks and conversational text.
  */
 export function safeJsonParse(text: string) {
   try {
-    // Remove markdown code blocks if present
-    const cleanText = text.replace(/```json\n?|```\n?/g, '').trim();
+    // Attempt to extract JSON from markdown code blocks or the first { to the last }
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const candidate = jsonMatch ? jsonMatch[0] : text;
+    
+    // Remove potential markdown noise and parse
+    const cleanText = candidate.replace(/```json\n?|```\n?/g, '').trim();
     return JSON.parse(cleanText);
   } catch (e) {
-    console.error("Failed to parse AI response as JSON:", text);
+    console.error("Failed to parse AI response as JSON. Original text:", text);
     throw new Error("Invalid response format from AI. Please try again.");
   }
 }

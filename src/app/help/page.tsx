@@ -7,31 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/useUser';
 import { supabase } from '@/lib/supabase';
+import Navigation from '@/components/Navigation';
 
-// --- Sub-components ---
-
-function SidebarLink({ href, icon, label, active = false }: { href: string, icon: string, label: string, active?: boolean }) {
-  return (
-    <Link 
-      href={href} 
-      className={cn(
-        "flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 group relative",
-        active 
-          ? "bg-white text-primary shadow-xl shadow-primary/5 font-bold border border-primary/10" 
-          : "text-on-surface/40 hover:text-primary hover:bg-white/60"
-      )}
-    >
-      {active && <motion.div layoutId="sidebar-active" className="absolute left-2 w-1.5 h-7 bg-primary rounded-full shadow-glow" />}
-      <div className={cn(
-        "w-9 h-9 flex items-center justify-center rounded-xl transition-all duration-300 shadow-sm",
-        active ? "bg-primary/5" : "group-hover:bg-primary/5"
-      )}>
-        <span className={cn("material-symbols-outlined text-[20px]", active && "font-bold")}>{icon}</span>
-      </div>
-      <span className="text-sm tracking-tight font-bold font-headline">{label}</span>
-    </Link>
-  );
-}
 
 function HelpArticle({ 
   title, 
@@ -59,6 +36,17 @@ function HelpArticle({
     </motion.div>
   );
 }
+function SidebarLink({ href, icon, label, active }: { href: string, icon: string, label: string, active?: boolean }) {
+  return (
+    <Link href={href} className={cn(
+      "flex items-center gap-4 px-6 py-4 rounded-2xl transition-all font-headline font-bold uppercase tracking-widest text-[10px]",
+      active ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-on-surface/40 hover:bg-primary/5 hover:text-primary"
+    )}>
+      <span className="material-symbols-outlined text-[20px]">{icon}</span>
+      {label}
+    </Link>
+  );
+}
 
 // --- Main Component ---
 
@@ -83,65 +71,21 @@ export default function HelpCenter() {
             transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
             className="w-16 h-16 rounded-full border-t-2 border-primary border-r-2 border-primary/20"
           />
-          <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.4em] animate-pulse">Consulting Archive</p>
+          <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.4em] animate-pulse">Knowledge Base</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#fff8f5] text-on-surface selection:bg-primary/10 selection:text-primary">
-      {/* Sidebar */}
-      <aside className="w-[300px] bg-surface-container-low/30 backdrop-blur-3xl border-r border-primary/5 p-8 hidden lg:flex flex-col gap-10 fixed h-full z-40 overflow-y-auto">
-        <div className="flex items-center gap-4 px-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white shadow-xl shadow-primary/20">
-            <span className="material-symbols-outlined text-[28px]">auto_stories</span>
-          </div>
-          <div className="space-y-0.5">
-            <span className="text-xl font-black font-headline tracking-tighter text-on-surface">Scholarly Atelier</span>
-            <p className="text-[10px] font-bold font-headline text-primary uppercase tracking-[0.2em] opacity-40">Scholarly Atelier</p>
-          </div>
-        </div>
-        
-        <nav className="flex-1 flex flex-col gap-2">
-          <SidebarLink href="/dashboard" icon="dashboard" label="Dashboard" />
-          <SidebarLink href="/progress" icon="monitoring" label="My Progress" />
-          <SidebarLink href="/history" icon="history" label="Exam History" />
-          <div className="h-px bg-primary/5 my-6 mx-2"></div>
-          <SidebarLink href="/settings" icon="settings" label="Settings" />
-          <SidebarLink href="/help" icon="help_center" label="Help Center" active />
-        </nav>
+    <div className="h-screen bg-[#fff8f5] text-on-surface selection:bg-primary/10 selection:text-primary flex overflow-hidden">
+      <Navigation />
 
-        <button 
-          onClick={handleSignOut}
-          className="flex items-center gap-4 px-6 py-4 rounded-2xl text-on-surface/40 hover:text-red-600 hover:bg-red-50 transition-all group"
-        >
-          <div className="w-9 h-9 flex items-center justify-center rounded-xl group-hover:bg-red-100/50 transition-all">
-            <span className="material-symbols-outlined text-[20px]">logout</span>
-          </div>
-          <span className="text-sm tracking-tight font-bold font-headline">Sign Out</span>
-        </button>
-      </aside>
-
-      {/* Mobile Header */}
-      <header className="lg:hidden bg-white/80 backdrop-blur-lg border-b border-primary/5 p-4 flex justify-between items-center sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/10">
-            <span className="material-symbols-outlined text-[20px]">auto_stories</span>
-          </div>
-          <span className="font-bold font-headline tracking-tighter">Scholarly Atelier</span>
-        </div>
-        <button 
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"
-        >
-          <span className="material-symbols-outlined">{isMobileMenuOpen ? 'close' : 'menu'}</span>
-        </button>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 lg:ml-[300px] p-6 lg:p-12 min-h-screen">
-        <div className="max-w-6xl mx-auto space-y-16">
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col lg:pl-80 w-full min-h-0 relative">
+        {/* Canvas */}
+        <main className="flex-1 relative z-10 p-6 lg:p-10 overflow-y-auto custom-scrollbar">
+          <div className="max-w-6xl mx-auto space-y-16">
           
           {/* Header Section */}
           <header className="text-center space-y-6 max-w-3xl mx-auto">
@@ -172,7 +116,7 @@ export default function HelpCenter() {
               icon="rocket_launch"
             />
             <HelpArticle 
-              title="Cognitive Mastery" 
+              title="Performance Mastery" 
               excerpt="Understanding how the AI evaluates your performance and tracks your progress across chapters."
               icon="psychology"
             />
@@ -192,7 +136,7 @@ export default function HelpCenter() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-24">
               {[
                 { q: "How does AI generate the questions?", a: "Our synthesis engine analyzes curriculum patterns and board blueprints to create representative assessments." },
-                { q: "Can I download my evaluation reports?", a: "Yes, every evaluation can be printed or saved as a cognitive dossier from the history vault." },
+                { q: "Can I download my evaluation reports?", a: "Yes, every evaluation can be printed or saved as a performance report from the history vault." },
                 { q: "What are Elite mode assessments?", a: "Elite mode focuses on high-order thinking skills and complex problem-solving patterns." },
                 { q: "How is my progress score calculated?", a: "Scores are weighted based on consistency, difficulty level, and chapter-wise accuracy." }
               ].map((faq, i) => (
@@ -229,7 +173,7 @@ export default function HelpCenter() {
           {/* Footer */}
           <footer className="pt-12 pb-8 border-t border-primary/5 flex flex-col md:flex-row justify-between items-center gap-6">
              <p className="text-[10px] font-bold font-headline text-primary/30 uppercase tracking-[0.3em]">
-               © 2024 EXAMBUDDY AI. THE SCHOLARLY ATELIER.
+               © 2024 EXAMBUDDY AI. INTELLIGENCE SYSTEMS.
              </p>
              <div className="flex gap-8">
                {['Privacy', 'Terms', 'Documentation'].map(link => (
@@ -239,38 +183,7 @@ export default function HelpCenter() {
           </footer>
         </div>
       </main>
-
-      {/* Mobile Nav Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-on-surface/20 backdrop-blur-sm z-[60] lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <motion.div 
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              className="absolute right-0 top-0 bottom-0 w-80 bg-white p-8 flex flex-col gap-8 shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-               <div className="flex justify-between items-center">
-                 <span className="font-black font-headline text-xl">Menu</span>
-                 <button onClick={() => setIsMobileMenuOpen(false)} className="material-symbols-outlined">close</button>
-               </div>
-               <nav className="flex flex-col gap-2">
-                 <SidebarLink href="/dashboard" icon="dashboard" label="Dashboard" active={pathname === '/dashboard'} />
-                 <SidebarLink href="/progress" icon="monitoring" label="My Progress" active={pathname === '/progress'} />
-                 <SidebarLink href="/history" icon="history" label="Exam History" active={pathname === '/history'} />
-                 <SidebarLink href="/settings" icon="settings" label="Settings" active={pathname === '/settings'} />
-               </nav>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
-  );
+  </div>
+);
 }

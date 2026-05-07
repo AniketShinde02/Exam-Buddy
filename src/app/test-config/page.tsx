@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useUser } from '@/hooks/useUser';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import Navigation from '@/components/Navigation';
 
 function TestConfigContent() {
   const router = useRouter();
@@ -41,7 +42,14 @@ function TestConfigContent() {
 
   useEffect(() => {
     if (!userLoading && !user) router.push('/login');
-    if (user) fetchSubjects();
+    if (!userLoading && user && profile) {
+      fetchSubjects();
+      // Reset selections if class changes
+      setSelectedSubject(null);
+      setChaptersList([]);
+      setSelectedChapters([]);
+      setStep(1);
+    }
   }, [user, userLoading, profile?.class_level, router]);
 
   useEffect(() => {
@@ -62,9 +70,12 @@ function TestConfigContent() {
   const fetchSubjects = async () => {
     setLoading(true);
     try {
-      // Ensure class_level is a valid number for the query
-      let level = profile?.class_level ? parseInt(profile.class_level.toString()) : 10;
-      if (isNaN(level)) level = 10;
+      let level = profile?.class_level ? parseInt(profile.class_level.toString()) : null;
+      
+      if (!level) {
+        setLoading(false);
+        return;
+      }
       
       const { data, error: subError } = await supabase
         .from('subjects')
@@ -101,6 +112,8 @@ function TestConfigContent() {
 
   const handleSubjectSelect = (sub: any) => {
     setSelectedSubject(sub);
+    setChaptersList([]);
+    setSelectedChapters([]);
     fetchChapters(sub.id);
     setStep(2);
   };
@@ -154,9 +167,43 @@ function TestConfigContent() {
     setError(null);
 
     try {
+      // Defensive check: Ensure chapters are available
+      if (chaptersList.length === 0 && testType !== 'previous_year') {
+        setError("Curriculum data is still loading. Please wait a moment.");
+        setGenLoading(false);
+        return;
+      }
+
       const chaptersToGen = selectedChapters.length > 0 
         ? chaptersList.filter(c => selectedChapters.includes(c.id)).map(c => c.chapter_name)
         : chaptersList.map(c => c.chapter_name);
+
+      if (chaptersToGen.length === 0 && testType !== 'previous_year') {
+        setError("No chapters found for this subject. Please try another subject.");
+        setGenLoading(false);
+        return;
+      }
+
+      // Dynamic Time Calculation Logic (User Requirements)
+      let timeLimit = 180;
+      const count = selectedChapters.length;
+      
+      if (testType === 'chapterwise') {
+        if (count === 1) {
+          timeLimit = 30;
+        } else if (count >= 2 && count <= 3) {
+          timeLimit = 90; // Scaled for 2-3 chapters
+        } else if (count >= 4 && count <= 6) {
+          timeLimit = 120;
+        } else {
+          timeLimit = 180; // Default/Full coverage
+        }
+      } else {
+        // Full Syllabus and Previous Year based always default to 180
+        timeLimit = 180;
+      }
+
+      console.log(`[Synthesis] Initializing with: Subject=${selectedSubject.name}, Time=${timeLimit}, Chapters=${chaptersToGen.length}`);
 
       const response = await fetch('/api/generate-test', {
         method: 'POST',
@@ -164,6 +211,7 @@ function TestConfigContent() {
         body: JSON.stringify({
           subject: selectedSubject.name,
           chapters: chaptersToGen,
+          timeLimit,
           testType,
           difficulty,
           classLevel: profile?.class_level || 10,
@@ -205,95 +253,53 @@ function TestConfigContent() {
   };
 
   return (
-    <div className="flex h-screen bg-[#fcf8f3] text-[#1f1b16] font-['Plus_Jakarta_Sans'] overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-72 flex-shrink-0 bg-white/70 backdrop-blur-xl border-r border-[#8a5100]/10 flex flex-col z-30 shadow-2xl h-full overflow-y-auto custom-scrollbar">
-        <div className="p-8">
-          <Link href="/dashboard" className="flex items-center gap-3 group">
-            <div className="w-12 h-12 bg-[#8a5100] rounded-2xl flex items-center justify-center text-white shadow-xl shadow-[#8a5100]/20 group-hover:rotate-6 transition-transform">
-              <span className="material-symbols-outlined text-3xl">auto_awesome</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-black tracking-tight leading-none">AutoMed <span className="text-[#8a5100]">AI</span></span>
-              <span className="text-[10px] font-black text-[#8a5100]/40 uppercase tracking-[0.2em] mt-1">Command Center</span>
-            </div>
-          </Link>
-        </div>
-        
-        <nav className="flex-1 px-4 py-4 space-y-1">
-          <SidebarLink href="/dashboard" icon="grid_view" label="Overview" />
-          <SidebarLink href="/progress" icon="analytics" label="Cognitive Progress" />
-          <SidebarLink href="/history" icon="history" label="Exam Vault" />
-          <SidebarLink href="/test-config" icon="add_circle" label="New Synthesis" active />
-          <SidebarLink href="/materials" icon="auto_stories" label="Curriculum" />
-          <SidebarLink href="/settings" icon="settings" label="Preferences" />
-        </nav>
-
-        <div className="p-6">
-          <div className="bg-[#f1dfd1]/30 rounded-[2rem] p-6 border border-[#8a5100]/5 relative overflow-hidden group">
-            <div className="absolute -top-10 -right-10 w-24 h-24 bg-[#8a5100]/5 rounded-full blur-2xl group-hover:scale-150 transition-transform"></div>
-            <p className="text-[10px] font-black text-[#8a5100] uppercase tracking-[0.3em] mb-3">System Engine</p>
-            <div className="flex items-center gap-2 text-xs font-black">
-              <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div>
-              <span className="text-[#1f1b16]/60">AI Protocol Active</span>
-            </div>
-          </div>
-        </div>
-      </aside>
+    <div className="flex h-screen bg-[#fff8f5] text-on-surface selection:bg-primary/10 selection:text-primary overflow-hidden font-['Plus_Jakarta_Sans']">
+      <Navigation />
 
       {/* Main Content Container */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-        {/* Top Navigation */}
-        <header className="h-20 bg-white/40 backdrop-blur-md border-b border-[#8a5100]/5 flex items-center justify-between px-10 z-20 shrink-0">
-          <div className="flex-1 max-w-2xl">
-            <div className="relative group">
-              <span className="material-symbols-outlined absolute left-5 top-1/2 -translate-y-1/2 text-[#8a5100]/40 group-focus-within:text-[#8a5100] transition-colors">search</span>
-              <input 
-                type="text" 
-                placeholder="Search commands, exams, or documentation..." 
-                className="w-full pl-14 pr-8 py-3.5 bg-[#f1dfd1]/20 border-transparent focus:bg-white focus:ring-0 focus:border-[#8a5100]/20 rounded-2xl text-sm font-medium transition-all"
-              />
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-8">
-            <button className="w-12 h-12 rounded-2xl flex items-center justify-center text-[#1f1b16]/40 hover:bg-[#f1dfd1]/50 transition-all relative">
-              <span className="material-symbols-outlined text-2xl">notifications</span>
-              <div className="absolute top-3 right-3 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full"></div>
-            </button>
-            
-            <div className="flex items-center gap-4 pl-8 border-l border-[#8a5100]/10">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-black leading-none mb-1 text-[#1f1b16]">{profile?.full_name || 'Scholar'}</p>
-                <p className="text-[10px] font-black text-[#8a5100] uppercase tracking-widest opacity-60">Grade {profile?.class_level || '10'} • ID: {user?.id?.slice(0, 8)}</p>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-[#8a5100]/10 text-[#8a5100] flex items-center justify-center font-black border border-[#8a5100]/20 overflow-hidden shadow-lg shadow-[#8a5100]/5">
-                <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.full_name || 'Scholar'}`} alt="Avatar" className="w-full h-full object-cover" />
-              </div>
-              <button onClick={handleSignOut} className="w-10 h-10 rounded-xl flex items-center justify-center text-[#1f1b16]/30 hover:text-red-500 hover:bg-red-50 transition-all">
-                <span className="material-symbols-outlined">logout</span>
-              </button>
-            </div>
-          </div>
-        </header>
+      <div className="flex-1 flex flex-col lg:pl-80 w-full min-h-0 relative h-full overflow-hidden">
 
         {/* Main Interface Content */}
         <div className="flex-1 flex overflow-hidden">
-          <main className="flex-1 overflow-y-auto p-10 custom-scrollbar">
-            <div className="max-w-5xl mx-auto">
-              {/* Hero Section */}
-              <div className="mb-12">
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-[3px] bg-[#8a5100] rounded-full"></div>
-                  <span className="text-[10px] font-black text-[#8a5100] uppercase tracking-[0.4em]">Synthesis Protocol</span>
+          {(userLoading || loading) && step === 1 ? (
+             <div className="flex-1 flex items-center justify-center bg-[#fff8f5]">
+               <div className="text-center space-y-6">
+                 <div className="w-20 h-20 border-4 border-[#8a5100]/20 border-t-[#8a5100] rounded-full animate-spin mx-auto"></div>
+                 <p className="text-[10px] font-black text-[#8a5100] uppercase tracking-[0.4em]">Synchronizing Curriculum</p>
+               </div>
+             </div>
+          ) : (
+          <main className="flex-1 overflow-y-auto p-6 lg:p-10 custom-scrollbar relative z-10">
+            <div className="max-w-5xl mx-auto space-y-8">
+              {/* Header Section */}
+              <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+                <div className="space-y-2">
+                  <motion.div 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-primary/5 border border-primary/10 w-fit"
+                  >
+                    <span className="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+                    <span className="text-[9px] font-bold font-headline text-primary uppercase tracking-[0.2em]">Synthesis Protocol Active</span>
+                  </motion.div>
+                  <h1 className="text-3xl lg:text-5xl font-bold text-on-surface tracking-tighter font-headline leading-tight">
+                    Configure <span className="text-primary">Synthesis</span>
+                  </h1>
+                  <p className="text-on-surface/50 text-base font-medium max-w-xl font-body leading-relaxed">
+                    Select your assessment parameters and let AI curate your bespoke examination paper.
+                  </p>
                 </div>
-                <h1 className="text-5xl font-black text-[#1f1b16] tracking-tighter mb-4 leading-none">
-                  Configure <span className="text-[#8a5100]">Synthesis</span>
-                </h1>
-                <p className="text-base font-bold text-[#1f1b16]/40 font-['Manrope']">
-                  Select your assessment parameters and let AI curate your bespoke examination paper.
-                </p>
-              </div>
+                
+                <div className="flex items-center gap-4 bg-white/60 backdrop-blur-md p-2.5 rounded-3xl border border-primary/5 shadow-sm">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/5 flex items-center justify-center text-primary border border-primary/10">
+                     <span className="material-symbols-outlined text-[28px]">account_circle</span>
+                  </div>
+                  <div className="pr-4">
+                     <p className="text-[9px] font-bold font-headline text-primary/40 uppercase tracking-widest leading-none">Scholar Account</p>
+                     <p className="font-headline font-black text-sm text-on-surface tracking-tight mt-1">{profile?.full_name || 'Academic Scholar'}</p>
+                  </div>
+                </div>
+              </header>
 
               {error && (
                 <motion.div 
@@ -467,23 +473,31 @@ function TestConfigContent() {
                       </p>
                     </div>
                   ) : (
-                    <div className="py-16 px-10 bg-white/40 rounded-[4rem] border-4 border-dashed border-[#8a5100]/10 backdrop-blur-sm">
+                    <div className="py-16 px-10 bg-white/40 rounded-[4rem] border-4 border-dashed border-[#8a5100]/10 backdrop-blur-sm relative overflow-hidden">
                       {!paperAnalysis ? (
-                        <div className="text-center space-y-8">
-                          <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center mx-auto shadow-xl text-[#8a5100]">
-                            <span className="material-symbols-outlined text-4xl">{isUploading ? 'sync' : 'upload_file'}</span>
+                        <label className="block w-full cursor-pointer group/upload">
+                          <div className="text-center space-y-8 relative z-10">
+                            <input 
+                              type="file" 
+                              accept=".pdf" 
+                              className="hidden" 
+                              onChange={handleFileUpload} 
+                              disabled={isUploading} 
+                            />
+                            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center mx-auto shadow-xl text-[#8a5100] group-hover/upload:scale-110 transition-transform">
+                              <span className="material-symbols-outlined text-4xl">{isUploading ? 'sync' : 'upload_file'}</span>
+                            </div>
+                            <div>
+                              <h4 className="text-2xl font-black tracking-tighter mb-2">Upload Reference Paper</h4>
+                              <p className="text-sm font-bold text-[#1f1b16]/40 max-w-xs mx-auto">Click anywhere to select or drop a Previous Year PDF for AI synthesis mapping.</p>
+                            </div>
+                            <div className="inline-block px-10 py-4 bg-[#8a5100] text-white rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-[#8a5100]/20 group-hover/upload:bg-[#1f1b16] transition-colors">
+                              {isUploading ? 'Analyzing Report...' : 'Select Artifact'}
+                            </div>
                           </div>
-                          <div>
-                            <h4 className="text-2xl font-black tracking-tighter mb-2">Upload Reference Paper</h4>
-                            <p className="text-sm font-bold text-[#1f1b16]/40 max-w-xs mx-auto">Upload a Previous Year PDF for AI to analyze and replicate the pattern.</p>
-                          </div>
-                          <label className="inline-block px-10 py-4 bg-[#8a5100] text-white rounded-2xl font-black uppercase tracking-widest cursor-pointer hover:scale-105 transition-transform shadow-xl shadow-[#8a5100]/20">
-                            {isUploading ? 'Analyzing...' : 'Select PDF'}
-                            <input type="file" accept=".pdf" className="hidden" onChange={handleFileUpload} disabled={isUploading} />
-                          </label>
-                        </div>
+                        </label>
                       ) : (
-                        <div className="space-y-8">
+                        <div className="space-y-8 relative z-10">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <div className="w-12 h-12 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center shadow-sm">
@@ -594,7 +608,7 @@ function TestConfigContent() {
                       <span className="material-symbols-outlined text-[#8a5100] animate-pulse">verified</span>
                       <div>
                         <p className="text-[10px] font-black text-[#8a5100] uppercase tracking-[0.3em]">AI Synthesis Ready</p>
-                        <p className="text-sm font-bold text-[#1f1b16]/60">Review your dossier on the right to proceed.</p>
+                        <p className="text-sm font-bold text-[#1f1b16]/60">Review your report on the right to proceed.</p>
                       </div>
                     </div>
                   </div>
@@ -603,12 +617,13 @@ function TestConfigContent() {
             </AnimatePresence>
           </div>
         </main>
+        )}
 
-          {/* Right Dossier Panel */}
+          {/* Right Report Panel */}
           <aside className="w-80 flex-shrink-0 bg-white/70 backdrop-blur-2xl border-l border-[#8a5100]/10 p-6 flex flex-col z-30 shadow-2xl h-full overflow-y-auto custom-scrollbar">
             <div className="flex items-center gap-3 mb-8">
           <div className="w-1.5 h-8 bg-[#8a5100] rounded-full"></div>
-          <h3 className="text-xl font-black text-[#1f1b16] tracking-tight">Dossier Status</h3>
+          <h3 className="text-xl font-black text-[#1f1b16] tracking-tight">Report Status</h3>
         </div>
 
         <div className="space-y-4 flex-1">
@@ -654,7 +669,9 @@ function TestConfigContent() {
             <div className="p-4 rounded-xl bg-[#f1dfd1]/10 border border-[#8a5100]/5">
               <p className="text-[9px] font-black text-[#8a5100]/40 uppercase tracking-widest mb-1.5">Estim. Time</p>
               <p className="font-black text-[#1f1b16] text-xs">
-                {selectedChapters.length > 0 ? selectedChapters.length * 15 : testType === 'full_syllabus' ? '180' : '0'} min
+                {testType === 'chapterwise' 
+                  ? (selectedChapters.length === 1 ? 30 : selectedChapters.length <= 3 && selectedChapters.length > 0 ? 90 : selectedChapters.length <= 6 && selectedChapters.length > 0 ? 120 : 180) 
+                  : '180'} min
               </p>
             </div>
           </div>
@@ -677,7 +694,7 @@ function TestConfigContent() {
                 <span className="material-symbols-outlined animate-spin text-3xl">sync</span>
               ) : (
                 <>
-                  <span>Begin Synthesis</span>
+                  <span>Start Test</span>
                   <span className="text-[9px] font-black uppercase tracking-[0.4em] opacity-40">Initialize AI Core</span>
                 </>
               )}
@@ -825,38 +842,6 @@ function TestConfigContent() {
   );
 }
 
-function SidebarLink({ href, icon, label, active = false }: { href: string, icon: string, label: string, active?: boolean }) {
-  return (
-    <Link 
-      href={href} 
-      className={cn(
-        "flex items-center gap-4 px-6 py-4 rounded-2xl transition-all duration-300 group relative",
-        active 
-          ? "bg-[#8a5100]/10 text-[#8a5100] shadow-sm font-black" 
-          : "text-[#1f1b16]/40 hover:text-[#8a5100] hover:bg-[#8a5100]/5"
-      )}
-    >
-      <div className={cn(
-        "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-300",
-        active ? "bg-[#8a5100]/10" : "group-hover:bg-[#8a5100]/10"
-      )}>
-        <span 
-          className={cn("material-symbols-outlined text-2xl", active && "font-black")} 
-          style={active ? { fontVariationSettings: "'FILL' 1" } : {}}
-        >
-          {icon}
-        </span>
-      </div>
-      <span className="text-sm tracking-tight font-black uppercase tracking-[0.1em]">{label}</span>
-      {active && (
-        <motion.div 
-          layoutId="sidebar-active"
-          className="absolute left-1 w-1.5 h-6 bg-[#8a5100] rounded-full"
-        />
-      )}
-    </Link>
-  );
-}
 
 export default function TestConfigure() {
   return (

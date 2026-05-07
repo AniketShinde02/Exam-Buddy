@@ -56,7 +56,7 @@ function ConsentContent() {
 
         <h1 className="font-serif text-3xl font-bold text-[#2d1f14] mb-4">Granting Access</h1>
         <p className="text-[#8c7a6b] mb-8 leading-relaxed">
-          The Scholarly Atelier is finalizing your secure session. We are verifying academic protocols and establishing your intelligence environment.
+          ExamBuddy is finalizing your secure session. We are verifying academic protocols and establishing your intelligence environment.
         </p>
 
         <div className="flex flex-col items-center gap-4">
